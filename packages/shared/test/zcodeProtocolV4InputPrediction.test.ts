@@ -19,6 +19,8 @@ describe("v4/conversation/inputPrediction 线格式", () => {
     expect(parse({ sessionId: "s", revision: 3, draft: "帮我", requestId: "r1" }).success).toBe(
       true,
     );
+    expect(parse({ sessionId: "s", revision: 3, purpose: "followUpChips" }).success).toBe(true);
+    expect(parse({ sessionId: "s", revision: 3, purpose: "unknown" }).success).toBe(false);
     expect(parse({ sessionId: "", revision: 0 }).success).toBe(false);
     expect(parse({ sessionId: "s", revision: -1 }).success).toBe(false);
     expect(parse({ sessionId: "s", revision: 1.5 }).success).toBe(false);

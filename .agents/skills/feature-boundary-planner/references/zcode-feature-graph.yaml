@@ -4423,6 +4423,56 @@ nodes:
       - symbol: "buildPluginMentionMarkdown"
         file: "packages/ui/src/mentions/mentionMarkdown.ts"
 
+  - id: "capability.conversation-follow-up-suggestions"
+    kind: "capability"
+    label: "Model-generated follow-up input suggestions after a completed answer"
+    aliases: ["后续输入建议", "建议 chip", "follow-up suggestions", "query suggestions"]
+    docs: ["docs/ui/conversation-follow-up-suggestion-chips.md"]
+    codeSeeds:
+      - symbol: "ConversationComposer"
+        file: "packages/ui/src/v4/ConversationComposer.tsx"
+      - symbol: "conversationInputPredictionV4"
+        file: "packages/services/src/zcode-agent/zcodeAgentService.ts"
+    invariants:
+      - "Generate once per newly completed real-user turn, including the first turn; never generate on every streaming revision or backfill all history."
+      - "Only the focused primary Composer with an empty draft displays suggestions; clicking prefills and focuses without auto-sending or overwriting a non-empty draft."
+      - "The desktop chip purpose and the legacy mobile ghost-hint purpose have separate cache and in-flight identities; omitting the purpose preserves the legacy two-turn minimum."
+  - id: "surface.conversation-follow-up-suggestion-chips"
+    kind: "ui-surface"
+    label: "Primary conversation Composer follow-up suggestion chips"
+    docs: ["docs/ui/conversation-follow-up-suggestion-chips.md"]
+    codeSeeds:
+      - symbol: "ConversationComposer"
+        file: "packages/ui/src/v4/ConversationComposer.tsx"
+    invariants:
+      - "Late responses are dropped when request, real-user input, completed assistant row, workspace or session identity changes; new-task static prompts and side/floating composers stay isolated. Revision changes alone do not drop an otherwise identical answer."
+  - id: "service.conversation-input-prediction"
+    kind: "service"
+    label: "Read-only conversation input prediction through the existing Host and CLI"
+    docs:
+      [
+        "docs/web-remote-control/mobile-input-prediction.md",
+        "docs/ui/conversation-follow-up-suggestion-chips.md",
+      ]
+    codeSeeds:
+      - symbol: "conversationInputPredictionV4"
+        file: "packages/services/src/zcode-agent/zcodeAgentService.ts"
+      - symbol: "ConversationInputPredictionHandler"
+        file: "apps/zcode-cli/packages/bootstrap/src/zcode-protocol/input-prediction-handler.ts"
+      - symbol: "generateInputPredictionCandidates"
+        file: "apps/zcode-cli/packages/core/src/runtime/methods/input-prediction-sidecar.ts"
+    invariants:
+      - "Reuse the current session model and existing runtime without creating an Agent, product session or transcript turn; failures are silent suggestions-only degradation."
+  - id: "state.conversation-follow-up-suggestion-display"
+    kind: "state-owner"
+    label: "Composer-local disposable follow-up suggestion projection"
+    docs: ["docs/ui/conversation-follow-up-suggestion-chips.md"]
+    codeSeeds:
+      - symbol: "ConversationComposer"
+        file: "packages/ui/src/v4/ConversationComposer.tsx"
+    invariants:
+      - "Suggestions are not conversation facts and are not persisted; the existing Composer draft owner remains the only owner of prefill text."
+
   - id: "surface.new-task-suggested-prompts"
     kind: "ui-surface"
     label: "New Task draft suggested prompt prefill"
@@ -8465,6 +8515,51 @@ edges:
     to: "evidence.workspace-project-plugin-cases"
     type: "covered-by"
     rank: "evidence-only"
+
+  - from: "capability.conversation-follow-up-suggestions"
+    to: "surface.conversation-follow-up-suggestion-chips"
+    type: "renders-in"
+    rank: "must-inspect"
+  - from: "surface.conversation-follow-up-suggestion-chips"
+    to: "service.conversation-input-prediction"
+    type: "options-from"
+    rank: "must-inspect"
+    condition: "Request once after each newly observed completedSuccess turn with an empty draft; the optional chip purpose allows the first turn and emphasizes the latest real-user query and answer."
+  - from: "service.conversation-input-prediction"
+    to: "state.conversation-follow-up-suggestion-display"
+    type: "projects-to"
+    rank: "must-inspect"
+    condition: "Only a response matching requestId, real-user input, completed assistant row, session and workspace may replace the disposable display; suppressed, unavailable and cancelled responses render nothing. Revision is for CLI caching and does not invalidate an otherwise identical answer by itself."
+  - from: "surface.conversation-follow-up-suggestion-chips"
+    to: "state.composer-text-draft"
+    type: "commits-via"
+    rank: "must-inspect"
+    condition: "Clicking rechecks that the draft is still empty, then uses the existing Composer prefill, persistence and focus path; it never auto-sends or overwrites user text."
+  - from: "surface.conversation-follow-up-suggestion-chips"
+    to: "capability.conversation-runtime"
+    type: "must-not-mutate"
+    rank: "invariant-only"
+    condition: "The suggestion itself creates no command, user row, queue item, session or runtime; only the user's later manual send enters the ordinary conversation authority."
+  - from: "surface.conversation-follow-up-suggestion-chips"
+    to: "surface.new-task-suggested-prompts"
+    type: "must-remain-isolated-from"
+    rank: "should-inspect"
+    condition: "Generated follow-up chips do not reuse Client Scenes, Plugin resolution or new-task draft-only visibility."
+  - from: "service.conversation-input-prediction"
+    to: "boundary.workspace-key"
+    type: "isolates-through"
+    rank: "must-inspect"
+    condition: "Route by workspaceIdentity?.trim() || workspacePath with remoteSessionId preserved; cache and in-flight keys also include the explicit prediction purpose."
+  - from: "service.conversation-input-prediction"
+    to: "boundary.desktop-continuous"
+    type: "must-not-change-delivery"
+    rank: "invariant-only"
+    condition: "Desktop uses the existing continuous Host service and does not create another runtime."
+  - from: "service.conversation-input-prediction"
+    to: "boundary.web-remote-replayable"
+    type: "must-not-change-delivery"
+    rank: "invariant-only"
+    condition: "Mobile Web reuses the attached desktop Host and replayable conversation; no separate Agent, Host or remote session is created."
 
   - from: "capability.plugin-reference"
     to: "surface.composer-mention-plugins"

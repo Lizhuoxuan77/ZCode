@@ -627,6 +627,9 @@ export const TID_V4_WORKSPACE_MCP_PENDING_DISMISS = "v4-workspace-mcp-pending-di
 export const TID_V4_COMPOSER = "v4-composer";
 /** v4 composer 文本输入 */
 export const TID_V4_COMPOSER_INPUT = "v4-composer-input";
+/** v4 回答完成后的后续输入建议区与单条建议 */
+export const TID_V4_FOLLOW_UP_SUGGESTIONS = "v4-follow-up-suggestions";
+export const TID_V4_FOLLOW_UP_SUGGESTION = "v4-follow-up-suggestion";
 /** v4 composer 当前会话后台任务入口 */
 export const TID_V4_COMPOSER_BACKGROUND_WORK_TRIGGER = "v4-composer-background-work-trigger";
 /** v4 composer 电脑操作（CUA）常驻入口按钮 */

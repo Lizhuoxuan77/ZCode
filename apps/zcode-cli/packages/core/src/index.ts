@@ -173,6 +173,7 @@ export type {
   InputPredictionCandidate,
   InputPredictionModelCall,
   InputPredictionOutcome,
+  InputPredictionPurpose,
   InputPredictionTurnContext,
 } from "./runtime/methods/input-prediction-sidecar.js";
 export type {

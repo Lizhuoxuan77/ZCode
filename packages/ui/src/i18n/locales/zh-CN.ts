@@ -752,6 +752,7 @@ const zhCN: Record<string, string> = {
   "chat.previewCards.openExternalFailed": "无法在浏览器中打开此文件",
   "settings.modelProvider.connectionMode.switchToStartPlan": "切换至体验套餐",
   "chat.composer.contextSearchHint": "输入内容以搜索插件、文件和对话",
+  "chat.followUpSuggestions.label": "后续输入建议",
   "chat.composer.contextShortcut": "添加上下文",
   "chat.composer.capabilityShortcut": "选择能力",
   "chat.composer.skillShortcut": "选择技能",

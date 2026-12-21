@@ -14,6 +14,8 @@ export const INPUT_PREDICTION_MAX_TEXT_CHARS = 40;
 /** 草稿上限：超出由手机截断再发，服务端整包拒绝。 */
 export const INPUT_PREDICTION_MAX_DRAFT_CHARS = 4_000;
 export const INPUT_PREDICTION_MAX_REQUEST_ID_CHARS = 128;
+/** 已有会话主输入框的后续建议 Chip；缺省仍是手机 ghost hint。 */
+export const INPUT_PREDICTION_FOLLOW_UP_CHIPS_PURPOSE = "followUpChips" as const;
 
 export const INPUT_PREDICTION_DECISIONS = [
   // top 候选达到置信度门槛，手机可展示 candidates[0]。
@@ -52,6 +54,8 @@ export const v4ConversationInputPredictionParamsSchema = z
     draft: z.string().max(INPUT_PREDICTION_MAX_DRAFT_CHARS).optional(),
     // 手机生成的请求号，原样回显，供手机丢弃过期响应。
     requestId: z.string().min(1).max(INPUT_PREDICTION_MAX_REQUEST_ID_CHARS).optional(),
+    // 缺省保持手机 ghost hint；主输入框 Chip 使用独立提示词、首轮门槛、缓存与取消域。
+    purpose: z.literal(INPUT_PREDICTION_FOLLOW_UP_CHIPS_PURPOSE).optional(),
   })
   .strict();
 export type V4ConversationInputPredictionParams = z.infer<

@@ -54,6 +54,26 @@ describe("ConversationInputPredictionHandler", () => {
     expect(callModel).toHaveBeenCalledTimes(2);
   });
 
+  it("两种用途分开缓存；Chip 首轮可生成且缺省手机规则不变", async () => {
+    const callModel = vi.fn<InputPredictionModelCall>(async () => ({ text: SHOW_RESPONSE }));
+    const short = new ConversationInputPredictionHandler({
+      loadSession: async () => ({ turns: [{ userText: "hi", assistantText: "回答" }], callModel }),
+    });
+    await expect(short.handle({ sessionId: "s", revision: 0 })).resolves.toMatchObject({
+      decision: "suppress_no_context",
+    });
+    await expect(
+      short.handle({ sessionId: "s", revision: 0, purpose: "followUpChips", requestId: "chip" }),
+    ).resolves.toMatchObject({ decision: "show", requestId: "chip" });
+    await short.handle({ sessionId: "s", revision: 0, purpose: "followUpChips" });
+    // 缺省结果与 Chip 结果不能共享缓存；重复 Chip 请求则命中自己的缓存。
+    expect(callModel).toHaveBeenCalledTimes(1);
+    await expect(
+      short.handle({ sessionId: "s", revision: 0, draft: "续写", purpose: "followUpChips" }),
+    ).resolves.toMatchObject({ decision: "suppress_no_context" });
+    expect(callModel).toHaveBeenCalledTimes(1);
+  });
+
   it("同会话新请求中止旧请求，旧请求回 cancelled", async () => {
     const first = deferred<{ text: string }>();
     let firstSignal: AbortSignal | undefined;
@@ -78,6 +98,27 @@ describe("ConversationInputPredictionHandler", () => {
     });
     expect(firstSignal?.aborted).toBe(true);
     await expect(fresh).resolves.toMatchObject({ decision: "show", requestId: "new" });
+  });
+
+  it("同会话不同用途互不中止", async () => {
+    const pending = deferred<{ text: string }>();
+    let legacySignal: AbortSignal | undefined;
+    const callModel = vi.fn<InputPredictionModelCall>(async (messages, options) => {
+      if (messages[0]?.content.includes("后续输入建议生成器")) return { text: SHOW_RESPONSE };
+      legacySignal = options.abortSignal;
+      return pending.promise;
+    });
+    const handler = new ConversationInputPredictionHandler({
+      loadSession: async () => material(callModel),
+    });
+    const legacy = handler.handle({ sessionId: "s", revision: 1, draft: "提", requestId: "legacy" });
+    await vi.waitFor(() => expect(callModel).toHaveBeenCalledTimes(1));
+    await expect(
+      handler.handle({ sessionId: "s", revision: 1, purpose: "followUpChips", requestId: "chip" }),
+    ).resolves.toMatchObject({ decision: "show", requestId: "chip" });
+    expect(legacySignal?.aborted).not.toBe(true);
+    pending.resolve({ text: SHOW_RESPONSE });
+    await expect(legacy).resolves.toMatchObject({ decision: "show", requestId: "legacy" });
   });
 
   it("不同会话互不中止", async () => {

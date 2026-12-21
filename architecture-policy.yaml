@@ -1829,6 +1829,18 @@ modules:
     layers:
       adapters: .
     owner: agent
+  # conversation-follow-up-suggestions：由 architecture:adopt 登记
+  - id: conversation-follow-up-suggestions
+    roots:
+      - packages/ui/src/v4/composer/follow-up-suggestions
+    managed: true
+    requires: [shared, ui]
+    publicEntrypoints:
+      - packages/ui/src/v4/composer/follow-up-suggestions/index.ts
+      - packages/ui/src/v4/composer/follow-up-suggestions/contract.ts
+    layers:
+      ui: .
+    owner: conversation
 
 global:
   # 临时时间戳（2026-09-10）：unmanaged-new-file 只约束此日期之后首次入库的文件。

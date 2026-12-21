@@ -249,6 +249,16 @@ fork 失败与并发独立写入后，完整重启桌面仍可从列表打开原
 7 个相关 CLI 测试文件共 215 条通过，包含 desktop continuous / mobile replayable 的真实协议冷订阅。
 桌面候选待人审转正，不计入正式 CI 覆盖；手机 GUI 和 Windows/Linux 真机未验证。
 
+## 会话后续输入建议 Chip FSC（2026-12-21）
+
+规格：[会话后续输入建议 Chip](../ui/conversation-follow-up-suggestion-chips.md)。accepted 语义已登记；FSC01/FSC02 已有候选回放证据，其他组合仍待验证，未人工转正前不进入正式覆盖。
+
+| Case | 路径 | 当前证据与缺口 | 状态 |
+| ---- | ---- | -------------- | ---- |
+| FSC01/FSC02 | `packages/desktop/test/e2e/conversation-session/composer/manual-review/pending/conversation-session-follow-up-suggestion-chips.test.ts` | `packages/desktop/.e2e-artifacts/desktop-e2e-20261221124234990-p69876-2d5b0d9372ba8c3c`：2/2 通过，覆盖首轮 3 条、点击只预填、手动发送、第二轮重新生成，以及输入后的旧响应失效；候选仍未人工转正，远程和实体手机未覆盖 | accepted；候选回放通过；manual-review/pending |
+| FSC03 | 复用现有会话/pane 切换用例，后续按需补专项 | 服务参数身份与草稿隔离尚需代表运行证据；远程和实体手机未覆盖 | accepted；planned |
+| FSC04 | 浏览器/人工响应式验收，后续补具体 artifact | 390px/1200px、深浅主题、中英文、键盘与横向滚动待验证 | accepted；planned/manual |
+
 ## Composer 输入响应性（CTP，2026-10-20）
 
 | Case  | 路径                                                                                                                                                  | 证据与门禁                                                                                                                                    | 状态                                                 |

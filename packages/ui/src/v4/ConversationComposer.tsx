@@ -238,6 +238,10 @@ import {
   trackUnsettledComposerSubmission,
 } from "@/v4/composer/composerSubmissionSettlement.js";
 import { resolveAttachableShareContext } from "@/lib/conversationShareContext.js";
+import {
+  ConversationFollowUpSuggestionChips,
+  useConversationFollowUpSuggestions,
+} from "@/v4/composer/follow-up-suggestions/index.js";
 
 const MODEL_SELECTION_LOADING_STATE: ModelSelectionState = { status: "loading" };
 
@@ -452,6 +456,8 @@ export interface ConversationComposerProps {
   autoFocusEnabled?: boolean;
   /** 当前 composer 是否运行在手机 Web 远控壳中。 */
   isWebRemoteControl?: boolean;
+  /** 已有会话、聚焦主 pane 的回答后建议；只读/草稿/浮动与选择侧聊由宿主关闭。 */
+  followUpSuggestionsEnabled?: boolean;
   workspacePath: string;
   workspaceIdentity?: string;
   remoteSessionId?: string;
@@ -594,6 +600,7 @@ function ConversationComposerImpl({
   onHighspeedActivationApplied,
   autoFocusEnabled = true,
   isWebRemoteControl = false,
+  followUpSuggestionsEnabled = false,
   workspacePath,
   workspaceIdentity,
   remoteSessionId,
@@ -822,6 +829,16 @@ function ConversationComposerImpl({
   const runtimeBlocked =
     (initialization !== undefined && initialization.status !== "ready") ||
     (lifecycle !== undefined && lifecycle.state !== "ready");
+  const { suggestions: followUpSuggestions, dismissSuggestions: dismissFollowUpSuggestions } =
+    useConversationFollowUpSuggestions({
+      enabled: followUpSuggestionsEnabled && !disabled && !draftScopeIdProp,
+      draftEmpty: !textPresence.trimmed,
+      runtimeReady: !runtimeBlocked,
+      workspacePath,
+      ...(workspaceIdentity ? { workspaceIdentity } : {}),
+      ...(remoteSessionId ? { remoteSessionId } : {}),
+      snapshot,
+    });
 
   // ── 附件全链路（选择/粘贴/拖拽/画板/预传/门禁）──
   const attachmentsApi = useComposerAttachments({
@@ -1103,6 +1120,7 @@ function ConversationComposerImpl({
   // 修饰键点击先于 form submit；这里只保存这一拍的 delivery 反转意图，submit 消费后清零。
   const reversePointerDeliveryRef = useRef(false);
   const appliedExternalTextInsertRequestRef = useRef<number | null>(null);
+  const followUpSuggestionRequestIdRef = useRef(0);
   // 决策入参经 ref 读取，避免把 autoFocusEnabled/disabled/viewport 灌进 scope effect 依赖，
   // 触发多余的草稿重恢复（disabled 变化本不应重放草稿）。
   const focusOptsRef = useRef<ComposerAutoFocusOptions>({
@@ -1135,6 +1153,37 @@ function ConversationComposerImpl({
     pendingFocusRef.current = true;
     flushPendingFocus();
   }, [flushPendingFocus]);
+  const handleFollowUpSuggestionSelect = useCallback(
+    (suggestion: string) => {
+      // 建议返回后用户可能已经接管输入；点击仍只预填空草稿，绝不覆盖新正文或自动发送。
+      if (!followUpSuggestions.includes(suggestion) || textRef.current.trim().length > 0) {
+        dismissFollowUpSuggestions();
+        return;
+      }
+      const inputApi = inputApiRef.current;
+      if (!inputApi) return;
+      applyExternalTextInsertRequestToComposer({
+        appliedRequestId: null,
+        inputApi,
+        request: {
+          requestId: ++followUpSuggestionRequestIdRef.current,
+          text: suggestion,
+          mode: "replace",
+        },
+        requestFocus: requestComposerFocus,
+        scheduleDraftPersist,
+        updateText,
+      });
+      dismissFollowUpSuggestions();
+    },
+    [
+      dismissFollowUpSuggestions,
+      followUpSuggestions,
+      requestComposerFocus,
+      scheduleDraftPersist,
+      updateText,
+    ],
+  );
 
   const handleCodeCommentRemoved = useCallback(
     (comment: Parameters<typeof removeCodeCommentPreview>[0]) => {
@@ -1366,7 +1415,6 @@ function ConversationComposerImpl({
   useEffect(() => {
     flushPendingFocus();
   }, [disabled, flushPendingFocus]);
-
 
   // 刷新/关窗前落盘当前草稿。
   useEffect(() => {
@@ -3025,6 +3073,10 @@ function ConversationComposerImpl({
             })}
           </div>
         ) : null}
+        <ConversationFollowUpSuggestionChips
+          suggestions={followUpSuggestions}
+          onSelect={handleFollowUpSuggestionSelect}
+        />
         <ChatPromptEditor
           extraPlugins={elementMentionPlugin}
           workspacePath={workspacePath}

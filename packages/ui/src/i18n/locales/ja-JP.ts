@@ -653,6 +653,7 @@ const jaJP: Record<string, string> = {
   "chat.previewCards.openExternalFailed": "このファイルをブラウザで開けませんでした",
   "settings.modelProvider.connectionMode.switchToStartPlan": "Start Plan に切り替え",
   "chat.composer.contextSearchHint": "入力してプラグイン、ファイル、チャットを検索",
+  "chat.followUpSuggestions.label": "次の入力候補",
   "chat.composer.contextShortcut": "コンテキストを追加",
   "chat.composer.capabilityShortcut": "機能を選択",
   "chat.composer.skillShortcut": "スキルを選択",

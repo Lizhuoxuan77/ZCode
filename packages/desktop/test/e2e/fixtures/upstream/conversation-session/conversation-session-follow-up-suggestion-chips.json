@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "caseName": "conversation-session-follow-up-suggestion-chips",
+  "spec": "./test/e2e/conversation-session/composer/conversation-session-follow-up-suggestion-chips.test.ts",
+  "fixtures": [
+    {
+      "id": "fsc-title",
+      "metadata": {
+        "kind": "common",
+        "source": "synthetic",
+        "timingPolicy": "fast-text",
+        "syntheticReason": "固定标题响应隔离辅助调用；本例只验证建议生成、草稿预填和真实发送。"
+      },
+      "match": {
+        "method": "POST",
+        "pathIncludes": "/messages",
+        "bodyIncludes": ["Generate a concise title", "E2E_FSC_"]
+      },
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": "{\"id\":\"msg_fsc_title\",\"type\":\"message\",\"role\":\"assistant\",\"model\":\"deepseek-v4-flash\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"title\\\":\\\"Follow up suggestions\\\"}\"}],\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"usage\":{\"input_tokens\":80,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"output_tokens\":10,\"service_tier\":\"standard\"}}"
+      }
+    },
+    {
+      "id": "fsc-first-main",
+      "maxMatches": 1,
+      "metadata": {
+        "kind": "main",
+        "source": "synthetic",
+        "timingPolicy": "fast-text",
+        "syntheticReason": "固定首轮回答，确保首轮完成态和建议触发可重复验证。"
+      },
+      "match": {
+        "method": "POST",
+        "pathIncludes": "/messages",
+        "lastUserMessageIncludes": ["E2E_FSC_FIRST"],
+        "bodyExcludes": ["你是后续输入建议生成器", "Generate a concise title"]
+      },
+      "response": {
+        "statusCode": 200,
+        "text": "首轮回答完成"
+      }
+    },
+    {
+      "id": "fsc-first-prediction",
+      "maxMatches": 1,
+      "metadata": {
+        "kind": "main",
+        "source": "synthetic",
+        "timingPolicy": "fast-text",
+        "syntheticReason": "固定三条首轮建议，验证建议来源、点击预填和不自动发送。"
+      },
+      "match": {
+        "method": "POST",
+        "pathIncludes": "/messages",
+        "bodyIncludes": ["你是后续输入建议生成器", "E2E_FSC_FIRST"]
+      },
+      "response": {
+        "statusCode": 200,
+        "text": "{\"candidates\":[{\"text\":\"E2E_FSC_SELECTED_1 继续检查测试覆盖\",\"confidence\":0.98},{\"text\":\"继续查看当前改动\",\"confidence\":0.9},{\"text\":\"补充边界说明\",\"confidence\":0.85}]}"
+      }
+    },
+    {
+      "id": "fsc-second-main",
+      "maxMatches": 1,
+      "metadata": {
+        "kind": "main",
+        "source": "synthetic",
+        "timingPolicy": "fast-text",
+        "syntheticReason": "固定第二轮回答，验证点击后的手动发送仍进入同一 session 的下一轮。"
+      },
+      "match": {
+        "method": "POST",
+        "pathIncludes": "/messages",
+        "lastUserMessageIncludes": ["E2E_FSC_SELECTED_1"],
+        "bodyExcludes": ["你是后续输入建议生成器", "Generate a concise title"]
+      },
+      "response": {
+        "statusCode": 200,
+        "text": "第二轮回答完成"
+      }
+    },
+    {
+      "id": "fsc-second-prediction",
+      "maxMatches": 1,
+      "metadata": {
+        "kind": "main",
+        "source": "synthetic",
+        "timingPolicy": "fast-text",
+        "syntheticReason": "固定第二轮建议，证明新轮次会重新生成而不是保留旧 Chip。"
+      },
+      "match": {
+        "method": "POST",
+        "pathIncludes": "/messages",
+        "bodyIncludes": ["你是后续输入建议生成器", "E2E_FSC_SELECTED_1"]
+      },
+      "response": {
+        "statusCode": 200,
+        "text": "{\"candidates\":[{\"text\":\"汇总第二轮结果\",\"confidence\":0.98},{\"text\":\"再次运行测试\",\"confidence\":0.9},{\"text\":\"检查剩余风险\",\"confidence\":0.85}]}"
+      }
+    },
+    {
+      "id": "fsc-stale-main",
+      "maxMatches": 1,
+      "metadata": {
+        "kind": "main",
+        "source": "synthetic",
+        "timingPolicy": "fast-text",
+        "syntheticReason": "固定过期场景的首轮回答，使用户能在预测在途时接管草稿。"
+      },
+      "match": {
+        "method": "POST",
+        "pathIncludes": "/messages",
+        "lastUserMessageIncludes": ["E2E_FSC_STALE"],
+        "bodyExcludes": ["你是后续输入建议生成器", "Generate a concise title"]
+      },
+      "response": {
+        "statusCode": 200,
+        "text": "过期场景首轮回答完成"
+      }
+    },
+    {
+      "id": "fsc-stale-prediction",
+      "maxMatches": 1,
+      "metadata": {
+        "kind": "main",
+        "source": "synthetic",
+        "timingPolicy": "fast-text",
+        "syntheticReason": "短暂延迟预测响应，稳定验证用户开始输入后迟到结果不得覆盖草稿。"
+      },
+      "match": {
+        "method": "POST",
+        "pathIncludes": "/messages",
+        "bodyIncludes": ["你是后续输入建议生成器", "E2E_FSC_STALE"]
+      },
+      "response": {
+        "statusCode": 200,
+        "delayMs": 1500,
+        "text": "{\"candidates\":[{\"text\":\"E2E_FSC_STALE_OPTION_1 不应出现\",\"confidence\":0.98},{\"text\":\"E2E_FSC_STALE_OPTION_2 不应覆盖\",\"confidence\":0.9},{\"text\":\"E2E_FSC_STALE_OPTION_3 不应发送\",\"confidence\":0.85}]}"
+      }
+    }
+  ]
+}

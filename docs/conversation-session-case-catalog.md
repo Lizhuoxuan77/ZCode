@@ -88,6 +88,19 @@ MRS06（accepted / pending）：同一手机 SSH 链路提交普通消息后扣�
 事务隔离回归 `FX13` 已接受：fork 回滚只撤销自身写入；并发创建的会话、消息与已有会话更新在
 进程重启后保持可读。范围与证据见 [fork 交叉矩阵](testing/conversation-session-fork-cross-product-matrix.md)。
 
+## 会话后续输入建议 Chip（FSC，2026-12-21 accepted）
+
+规格：[会话后续输入建议 Chip](ui/conversation-follow-up-suggestion-chips.md)。用户确认每轮回答结束后生成，首轮也包括；每条是完整后续输入，点击只预填，不自动发送。
+
+| ID    | 前置状态与动作 | 必须断言 | Review |
+| ----- | -------------- | -------- | ------ |
+| FSC01 | 新会话首轮成功回答，随后点击建议并手动发送 | 首轮显示 3 条；点击精确预填且无主对话请求；手动发送正文一致、仍属同一 session；下一轮重新生成；辅助请求身份正确 | accepted / manual-review |
+| FSC02 | 预测在途或已显示时，用户输入、开始新一轮或点击旧建议 | 旧响应不得复活建议或覆盖正文；已有草稿时不接受旧点击；不自动发送，请求次数不随流式 revision 增长 | accepted / manual-review |
+| FSC03 | 多会话、多 pane 或远程身份变化后释放旧响应 | 非聚焦 pane 不请求；旧建议不串 session/workspace；原草稿隔离 | accepted / planned，复用现有切换代表 |
+| FSC04 | 390px/1200px、深浅主题、中英文长候选，键盘操作 | 横向滚动且页面无横向溢出；焦点可见；按钮名称可读；Enter/Space 激活 | accepted / planned/manual |
+
+剪枝：不做逐字补全、自动发送、独立模型选择器或新设置项；不在打开历史会话时批量补生成；不改手机灰字预测的缺省两轮门槛；两种用途的缓存和取消必须隔离。桌面 continuous 与手机 replayable 只复用现有 Host attachment，不另起 Agent、Host 或会话。
+
 ## Composer 输入响应性（CTP，2026-10-20 accepted）
 
 对应反馈 `ZCT-2112490732581797888`。输入显示由 Lexical DOM 即时负责；普通字符、退格与 IME composition 中间态不得逐字符提交 `SessionPane` 草稿 owner 或同步读写 localStorage。350ms 静默窗口和显式生命周期边界只提交当前 scope 的最新快照一次；task/workspace 切换、窗口隐藏/卸载、模型切换与发送结算不得丢正文或串 scope。

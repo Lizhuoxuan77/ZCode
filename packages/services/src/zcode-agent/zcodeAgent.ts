@@ -15,10 +15,7 @@ import type {
   ZCodeAgentPluginMentionItemsParams,
   ZCodeAgentPluginMentionItemsResult,
 } from "#src/zcode-agent/pluginHostQueriesClient.js";
-import type {
-  ZCodeTeamSnapshot,
-  ZCodeTeamSnapshotParams,
-} from "#src/zcode-agent/teamSnapshot.js";
+import type { ZCodeTeamSnapshot, ZCodeTeamSnapshotParams } from "#src/zcode-agent/teamSnapshot.js";
 import type {
   TeamConfigPatch,
   ZCodeTeamConfigResult,
@@ -144,6 +141,7 @@ import type {
   V4ConversationFileChangesResult,
   V4ConversationFileRewindPreviewResult,
   V4ConversationInputPredictionResult,
+  V4ConversationInputPredictionParams,
   V4ConversationPlansResult,
   V4ConversationWorkflowRunEventsResult,
   V4ConversationWorkflowRunArtifactDataResult,
@@ -504,6 +502,8 @@ export interface ZCodeAgentConversationInputPredictionParams extends ZCodeAgentS
   draft?: string;
   /** 手机侧请求 id，原样回声，用于丢弃过期回包。 */
   requestId?: string;
+  /** 主输入框后续建议 Chip；缺省保持手机 ghost hint 原行为。 */
+  purpose?: V4ConversationInputPredictionParams["purpose"];
 }
 
 /** workflow run 的事件日志分页（详情页审计面）；cursor = journal sequence。 */
@@ -767,9 +767,7 @@ export interface IZCodeAgentService {
    * 架构图里点开一个成员时读它的记忆。按需读，不进 `getTeamSnapshot`：
    * 快照是 2s 一次的轮询，而记忆文件会随轮次增长，塞进快照等于每次轮询读 N 份文件。
    */
-  getTeamMemberMemory(
-    params: ZCodeTeamMemberMemoryParams,
-  ): Promise<ZCodeTeamMemberMemoryResult>;
+  getTeamMemberMemory(params: ZCodeTeamMemberMemoryParams): Promise<ZCodeTeamMemberMemoryResult>;
   getAppUsageStats(params: ZCodeAgentAppUsageParams): Promise<AppUsageSnapshot>;
   previewSessionDeletion?(params: V4SessionDeletionParams): Promise<V4SessionDeletionPreview>;
   executeSessionDeletion?(params: V4SessionDeletionExecuteParams): Promise<V4SessionDeletionResult>;

@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "caseName": "conversation-session-follow-up-suggestion-chips",
+  "spec": "./test/e2e/conversation-session/composer/conversation-session-follow-up-suggestion-chips.test.ts",
+  "providerFixtures": [
+    "./test/e2e/fixtures/upstream/common.json",
+    "./test/e2e/fixtures/upstream/conversation-session/conversation-session-follow-up-suggestion-chips.json"
+  ],
+  "fileFixtures": [],
+  "requests": [
+    {
+      "id": "fsc-title",
+      "kind": "common",
+      "source": "synthetic",
+      "timingPolicy": "fast-text",
+      "syntheticReason": "固定标题响应隔离辅助调用；本例只验证建议生成、草稿预填和真实发送。"
+    },
+    {
+      "id": "fsc-first-main",
+      "kind": "main",
+      "source": "synthetic",
+      "timingPolicy": "fast-text",
+      "syntheticReason": "固定首轮回答，确保首轮完成态和建议触发可重复验证。"
+    },
+    {
+      "id": "fsc-first-prediction",
+      "kind": "main",
+      "source": "synthetic",
+      "timingPolicy": "fast-text",
+      "syntheticReason": "固定三条首轮建议，验证建议来源、点击预填和不自动发送。"
+    },
+    {
+      "id": "fsc-second-main",
+      "kind": "main",
+      "source": "synthetic",
+      "timingPolicy": "fast-text",
+      "syntheticReason": "固定第二轮回答，验证点击后的手动发送仍进入同一 session 的下一轮。"
+    },
+    {
+      "id": "fsc-second-prediction",
+      "kind": "main",
+      "source": "synthetic",
+      "timingPolicy": "fast-text",
+      "syntheticReason": "固定第二轮建议，证明新轮次会重新生成而不是保留旧 Chip。"
+    },
+    {
+      "id": "fsc-stale-main",
+      "kind": "main",
+      "source": "synthetic",
+      "timingPolicy": "fast-text",
+      "syntheticReason": "固定过期场景的首轮回答，使用户能在预测在途时接管草稿。"
+    },
+    {
+      "id": "fsc-stale-prediction",
+      "kind": "main",
+      "source": "synthetic",
+      "timingPolicy": "fast-text",
+      "syntheticReason": "短暂延迟预测响应，稳定验证用户开始输入后迟到结果不得覆盖草稿。"
+    }
+  ]
+}

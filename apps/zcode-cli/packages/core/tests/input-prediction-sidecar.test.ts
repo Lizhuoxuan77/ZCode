@@ -84,6 +84,20 @@ describe("decideInputPrediction", () => {
     expect(inputPredictionMinTurns("")).toBe(2);
   });
 
+  it("后续建议 Chip 首轮即可生成，但非空草稿不混用该用途", () => {
+    const outcome = decideInputPrediction({
+      rawCandidates: [{ text: "继续检查", confidence: 0.95 }],
+      draft: "",
+      recentUserInputs: ["首轮问题"],
+      turnCount: 1,
+      purpose: "followUpChips",
+    });
+    expect(outcome).toMatchObject({ decision: "show", topConfidence: 0.95 });
+    expect(inputPredictionMinTurns("", "followUpChips")).toBe(1);
+    expect(inputPredictionMinTurns("已有草稿", "followUpChips")).toBe(Number.POSITIVE_INFINITY);
+    expect(inputPredictionMinTurns("")).toBe(2);
+  });
+
   it("去掉与最近用户输入重复的、候选间重复的，按置信度降序取前 3", () => {
     const outcome = decideInputPrediction({
       rawCandidates: [
@@ -165,6 +179,9 @@ describe("上下文与提示词", () => {
     expect(system!.content).toContain("输入补全器");
     expect(user!.content).toContain("【用户正在输入的草稿】\n帮我");
     expect(buildInputPredictionMessages(turns, "")[0]!.content).toContain("输入预测器");
+    const [chipSystem] = buildInputPredictionMessages(turns, "", "followUpChips");
+    expect(chipSystem!.content).toContain("你是后续输入建议生成器");
+    expect(chipSystem!.content).toContain("最新一条用户输入和本轮助手回答为主要依据");
   });
 });
 

@@ -646,6 +646,7 @@ const ruRU: Record<string, string> = {
   "chat.previewCards.openExternalFailed": "Не удалось открыть файл в браузере",
   "settings.modelProvider.connectionMode.switchToStartPlan": "Перейти на Start Plan",
   "chat.composer.contextSearchHint": "Начните ввод для поиска плагинов, файлов и чатов",
+  "chat.followUpSuggestions.label": "Предлагаемые следующие сообщения",
   "chat.composer.contextShortcut": "Добавить контекст",
   "chat.composer.capabilityShortcut": "Выбрать возможности",
   "chat.composer.skillShortcut": "Выбрать навыки",

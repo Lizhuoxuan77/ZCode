@@ -630,6 +630,7 @@ const koKR: Record<string, string> = {
   "chat.previewCards.openExternalFailed": "브라우저에서 이 파일을 열 수 없습니다",
   "settings.modelProvider.connectionMode.switchToStartPlan": "Start Plan으로 전환",
   "chat.composer.contextSearchHint": "입력하여 플러그인, 파일, 채팅 검색",
+  "chat.followUpSuggestions.label": "다음 입력 제안",
   "chat.composer.contextShortcut": "컨텍스트 추가",
   "chat.composer.capabilityShortcut": "기능 선택",
   "chat.composer.skillShortcut": "스킬 선택",

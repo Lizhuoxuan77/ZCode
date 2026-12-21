@@ -818,6 +818,7 @@ const enUS: Record<string, string> = {
   "chat.previewCards.openExternalFailed": "Could not open this file in the browser",
   "settings.modelProvider.connectionMode.switchToStartPlan": "Switch to Start Plan",
   "chat.composer.contextSearchHint": "Type to search plugins, files, and chats",
+  "chat.followUpSuggestions.label": "Suggested next messages",
   "chat.composer.contextShortcut": "Add context",
   "chat.composer.capabilityShortcut": "Choose capabilities",
   "chat.composer.skillShortcut": "Choose skills",

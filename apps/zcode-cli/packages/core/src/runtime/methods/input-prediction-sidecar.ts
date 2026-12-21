@@ -5,9 +5,12 @@
 // 本文件只放提示词、纯函数和一个编排壳；模型执行面由调用方注入
 // （bootstrap 经 app.generateWorkspaceText，querySource=input_prediction），单测不依赖 runtime。
 import {
+  INPUT_PREDICTION_FOLLOW_UP_CHIPS_PURPOSE,
   INPUT_PREDICTION_MAX_CANDIDATES,
   INPUT_PREDICTION_MAX_TEXT_CHARS,
 } from "@zcode/shared/zcode-protocol-v4";
+
+export type InputPredictionPurpose = "mobileGhostHint" | typeof INPUT_PREDICTION_FOLLOW_UP_CHIPS_PURPOSE;
 
 export const INPUT_PREDICTION_QUERY_SOURCE = "input_prediction";
 
@@ -20,8 +23,10 @@ export const INPUT_PREDICTION_ASSISTANT_MAX_CHARS = 800;
 export const INPUT_PREDICTION_CONTEXT_MAX_CHARS = 6_000;
 /** 决策门槛：top 候选 confidence ≥ 0.80 才展示（宁缺毋滥）。 */
 export const INPUT_PREDICTION_CONFIDENCE_THRESHOLD = 0.8;
-/** 草稿为空时预测「下一条输入」，至少要有 2 轮真实用户输入。 */
+/** 草稿为空时预测「下一条输入」，手机缺省模式至少要有 2 轮真实用户输入。 */
 export const INPUT_PREDICTION_NEXT_INPUT_MIN_TURNS = 2;
+/** 主输入框后续建议 Chip 首轮即可生成，但只接受空草稿。 */
+export const INPUT_PREDICTION_FOLLOW_UP_CHIPS_MIN_TURNS = 1;
 /** 草稿非空时预测续写，至少要有 1 轮真实用户输入。 */
 export const INPUT_PREDICTION_DRAFT_MIN_TURNS = 1;
 /** 去重时只看最近 2 条真实用户输入：用户刚发过的不再预测。 */
@@ -68,6 +73,18 @@ const NEXT_INPUT_SYSTEM_PROMPT = `你是输入预测器。根据下面的多轮�
 ${CONFIDENCE_RULE}
 ${OUTPUT_FORMAT_RULE}`;
 
+// 主输入框 Chip：最新一轮是主依据，近期对话只补足背景；首轮也生成。
+const FOLLOW_UP_CHIPS_SYSTEM_PROMPT = `你是后续输入建议生成器。根据下面的多轮对话上下文，生成这位用户下一条可能发送的完整输入。
+
+这是建议任务，不是对话。绝不要回答、执行或延续对话内容；只输出建议结果。
+
+规则：
+- 以最新一条用户输入和本轮助手回答为主要依据，更早的对话只用于消除歧义，不要沿用已经解决的旧方向。
+- 恰好生成 3 个候选，按把握从高到低排列。
+- 每个候选是一句用户自己会说的话（追问、指令、确认等语气），单行，不超过 ${INPUT_PREDICTION_MAX_TEXT_CHARS} 个字，语言与最新用户输入一致，不要像助手的回复。
+${CONFIDENCE_RULE}
+${OUTPUT_FORMAT_RULE}`;
+
 // 草稿非空：预测草稿后面要接上的部分。
 const DRAFT_SYSTEM_PROMPT = `你是输入补全器。根据下面的多轮对话上下文和用户正在输入的草稿，预测用户接下来要在草稿后面接着写的内容。
 
@@ -86,7 +103,14 @@ export function normalizeInputPredictionDraft(draft: string | undefined): string
 }
 
 /** 当前模式需要的最少真实用户输入轮数。 */
-export function inputPredictionMinTurns(draft: string): number {
+export function inputPredictionMinTurns(
+  draft: string,
+  purpose: InputPredictionPurpose = "mobileGhostHint",
+): number {
+  if (purpose === INPUT_PREDICTION_FOLLOW_UP_CHIPS_PURPOSE) {
+    // Chip 只生成完整下一条输入；非空草稿走手机续写模式，不能混用提示词语义。
+    return draft.length === 0 ? INPUT_PREDICTION_FOLLOW_UP_CHIPS_MIN_TURNS : Number.POSITIVE_INFINITY;
+  }
   return draft.length > 0 ? INPUT_PREDICTION_DRAFT_MIN_TURNS : INPUT_PREDICTION_NEXT_INPUT_MIN_TURNS;
 }
 
@@ -113,8 +137,15 @@ export function buildInputPredictionContext(
 export function buildInputPredictionMessages(
   turns: readonly InputPredictionTurnContext[],
   draft: string,
+  purpose: InputPredictionPurpose = "mobileGhostHint",
 ): InputPredictionModelMessage[] {
   const context = buildInputPredictionContext(turns);
+  if (purpose === INPUT_PREDICTION_FOLLOW_UP_CHIPS_PURPOSE) {
+    return [
+      { role: "system", content: FOLLOW_UP_CHIPS_SYSTEM_PROMPT },
+      { role: "user", content: context },
+    ];
+  }
   if (draft.length === 0) {
     return [
       { role: "system", content: NEXT_INPUT_SYSTEM_PROMPT },
@@ -212,9 +243,10 @@ export function decideInputPrediction(input: {
   recentUserInputs: readonly string[];
   turnCount: number;
   threshold?: number;
+  purpose?: InputPredictionPurpose;
 }): InputPredictionOutcome {
   const { draft } = input;
-  if (input.turnCount < inputPredictionMinTurns(draft)) {
+  if (input.turnCount < inputPredictionMinTurns(draft, input.purpose)) {
     return { decision: "suppress_no_context", candidates: [], topConfidence: 0 };
   }
   const threshold = input.threshold ?? INPUT_PREDICTION_CONFIDENCE_THRESHOLD;
@@ -259,13 +291,14 @@ export async function generateInputPredictionCandidates(input: {
   callModel: InputPredictionModelCall;
   abortSignal?: AbortSignal;
   timeoutMs?: number;
+  purpose?: InputPredictionPurpose;
 }): Promise<InputPredictionCandidate[] | null> {
   const timeoutSignal = AbortSignal.timeout(input.timeoutMs ?? INPUT_PREDICTION_MODEL_TIMEOUT_MS);
   const abortSignal = input.abortSignal
     ? AbortSignal.any([input.abortSignal, timeoutSignal])
     : timeoutSignal;
   const result = await raceAbort(
-    input.callModel(buildInputPredictionMessages(input.turns, input.draft), {
+    input.callModel(buildInputPredictionMessages(input.turns, input.draft, input.purpose), {
       abortSignal,
       querySource: INPUT_PREDICTION_QUERY_SOURCE,
     }),
